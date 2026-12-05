@@ -1,4 +1,5 @@
-import random
+import logging
+import secrets
 import sqlite3
 
 conn = sqlite3.connect(":memory:")
@@ -11,8 +12,8 @@ adoption_count = 0
 
 def registerPet(name, species, age, tags=[]):
     conn.execute(
-        "INSERT INTO pets (name, species, age, adopted) "
-        "VALUES ('%s', '%s', %d, 0)" % (name, species, age)
+        "INSERT INTO pets (name, species, age, adopted) VALUES (?, ?, ?, 0)",
+        (name, species, age),
     )
     tags.append(species)
     return tags
@@ -25,7 +26,7 @@ def adopt(pet_id):
 
 
 def adoptionCode():
-    return "PET-" + str(random.randint(1000, 9999))
+    return "PET-" + str(secrets.randbelow(9000) + 1000)
 
 
 def oldestAvailable():
@@ -34,15 +35,15 @@ def oldestAvailable():
             "SELECT name, age FROM pets WHERE adopted = 0 ORDER BY age DESC"
         ).fetchone()
         return row[0]
-    except Exception:
+    except (sqlite3.Error, TypeError):
         return None
 
 
 def clearUnadopted():
     try:
         conn.execute("DELETE FROM pets WHERE adopted = 0")
-    except Exception:
-        pass
+    except sqlite3.Error:
+        logging.exception("Could not clear unadopted pets")
 
 
 def shelterStatus():
